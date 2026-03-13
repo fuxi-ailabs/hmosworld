@@ -38,6 +38,7 @@ import { LearningResource, MineView, ProfileConstants, UserData, UserModel } fro
 import { AppConstants } from '../constants/AppConstants';
 import { CustomTabBar } from '../components/CustomTabBar';
 import { TabBarType } from '../model/TabBarModel';
+import { TimePicker } from '@ohos/utils';
 
 const TAG = '[MainPage]';
 const context = (getContext(this) as common.UIAbilityContext);
@@ -46,6 +47,11 @@ const context = (getContext(this) as common.UIAbilityContext);
 @Component
 struct MainPage {
   @State currentIndex: TabBarType = TabBarType.DISCOVER;
+  @State currentTime: string = '';
+  @State solarDate: string = '';
+  @State lunarDate: string = '';
+  private timePicker = TimePicker;
+  private updateTimer: number = -1;
   @State webViewController?: WebviewController = undefined;
   @State learnedId: string = '';
   @StorageLink('currentBreakpoint') currentBreakpoint: string = BreakpointTypeEnum.MD;
@@ -55,7 +61,26 @@ struct MainPage {
   @Provide('discoverPathStack') discoverPathStack: NavPathStack = new NavPathStack();
   @Provide('settingPathStack') settingPathStack: NavPathStack = new NavPathStack();
 
+  private updateTime(): void {
+    this.timePicker.setDate(new Date());
+    const year = this.timePicker.getYear();
+    const month = this.timePicker.getMonth();
+    const day = this.timePicker.getDay();
+    const weekday = this.timePicker.getWeekdayString();
+    const hours = this.timePicker.getHours();
+    const minutes = this.timePicker.getMinutes();
+    const seconds = this.timePicker.getSeconds();
+
+    this.solarDate = `${year}年${month}月${day}日 ${weekday}`;
+    this.lunarDate = `农历${this.timePicker.getLunarDateString()}`;
+    this.currentTime = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+  }
+
   aboutToAppear() {
+    this.updateTime();
+    this.updateTimer = setInterval(() => {
+      this.updateTime();
+    }, 1000);
     WebUtil.createNWeb(WebUtil.WebUrls.ACTIVITY_URL, this.getUIContext());
     WebUtil.createNWeb(WebUtil.WebUrls.CHALLENGE_URL, this.getUIContext());
     this.breakpointSystem.register();
@@ -112,6 +137,10 @@ struct MainPage {
 
   aboutToDisappear() {
     this.breakpointSystem.unregister();
+    if (this.updateTimer !== -1) {
+      clearInterval(this.updateTimer);
+      this.updateTimer = -1;
+    }
     try {
       display.off('foldStatusChange');
       display.off('change');
@@ -173,6 +202,27 @@ struct MainPage {
         Flex({
           direction: this.currentBreakpoint === BreakpointTypeEnum.LG ? FlexDirection.RowReverse : FlexDirection.Column,
         }) {
+          Column() {
+            Text(this.solarDate)
+              .fontSize(16)
+              .fontColor($r('sys.color.ohos_id_color_text_secondary'))
+              .margin({ top: 8, left: 16 });
+
+            Row() {
+              Text(this.lunarDate)
+                .fontSize(14)
+                .fontColor($r('sys.color.ohos_id_color_text_tertiary'))
+                .margin({ right: 12 });
+
+              Text(this.currentTime)
+                .fontSize(14)
+                .fontColor($r('sys.color.ohos_id_color_text_tertiary'));
+            }
+            .margin({ bottom: 8, left: 16 });
+          }
+          .width(AppConstants.FULL_PERCENT)
+          .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
+          .shadow({ radius: 2, color: '#1F000000', offsetX: 0, offsetY: 2 });
           Tabs({ index: this.currentIndex }) {
             TabContent() {
               DiscoverView()
