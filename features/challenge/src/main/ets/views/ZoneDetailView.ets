@@ -209,6 +209,12 @@ export struct ZoneDetailView {
                     top: $r('app.float.sm_padding_margin'),
                     bottom: $r('app.float.arrow_down_margin')
                   })
+                TextInput({ placeholder: '请输入内容' })
+                  .width('80%')
+                  .height(40)
+                  .backgroundColor($r('sys.color.ohos_id_color_sub_background'))
+                  .placeholderColor($r('sys.color.ohos_id_color_text_secondary'))
+                  .margin({ bottom: $r('app.float.sm_padding_margin') })
                 Image($r('app.media.ic_arrow_down'))
                   .height($r('app.float.smaller_font_size'))
                   .width($r('app.float.arrow_down_width'))
