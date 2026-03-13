@@ -20,7 +20,7 @@ Build Agent 具备 **8 个专项 Skill**，根据任务需求自主决定调用�
 Build Agent 在启动时应获取以下上下文：
 
 ### 必要输入
-- **用户需求**：功能描述、交互要求、数据结构
+- **用户需求澄清**：功能描述、交互要求、数据结构
 - **目标文件路径**：新代码应放置的位置（来自 Codebase Agent 建议或用户指定）
 
 ### 优先获取（来自 Codebase Agent 报告）
@@ -68,48 +68,6 @@ Build Agent 在启动时应获取以下上下文：
 - 需要跨页面事件通信（EventHub）
 - 需要为列表页生成 BasicDataSource 数据源
 
-**典型生成产物**：
-```typescript
-// 1. 数据模型（@Observed 装饰）
-@Observed
-export class ProductItem {
-  id: string = ''
-  name: string = ''
-  price: number = 0
-}
-
-// 2. BasicDataSource（for LazyForEach）
-export class ProductDataSource extends BasicDataSource {
-  private dataArray: ProductItem[] = []
-  // ...totalCount / getData / addData 实现
-}
-
-// 3. HTTP 封装（含 destroy 生命周期）
-export class ProductService {
-  private httpRequest: http.HttpRequest = http.createHttp()
-
-  async fetchProducts(): Promise<ProductItem[]> { ... }
-
-  destroy(): void {
-    this.httpRequest.destroy()  // 必须调用，防止内存泄漏
-  }
-}
-
-// 4. Preferences 存储
-export class UserPrefsUtil {
-  static async save(key: string, value: string): Promise<void> {
-    const prefs = await dataPreferences.getPreferences(context, 'userStore')
-    await prefs.put(key, value)
-    await prefs.flush()  // flush 必须调用以持久化
-  }
-}
-```
-
-**注意事项**：
-- HTTP 请求封装必须提供 `destroy()` 方法，供页面 `aboutToDisappear` 调用
-- Preferences 的写操作必须调用 `flush()`，不能仅 `put`
-- EventHub 订阅必须记录订阅 key，以便后续 `off`
-
 ---
 
 ### skill: arkts-state-manager（状态管理生成）
@@ -122,67 +80,6 @@ export class UserPrefsUtil {
 - 多页面之间需要共享全局状态
 - 列表数据需要触发 UI 刷新
 
-**装饰器选型决策树**：
-
-```
-数据只在当前组件使用？
-  → @State
-
-数据由父组件传入，子组件只读？
-  → @Prop（基础类型）/ @ObjectLink（@Observed 对象）
-
-数据由父组件传入，子组件需要双向修改？
-  → @Link
-
-数据需要跨多层组件共享？
-  → @Provide（提供方）+ @Consume（消费方）
-
-数据需要在整个应用生命周期持久化共享？
-  → AppStorage + @StorageLink / @StorageProp
-
-数据是复杂对象，需要深层属性变化触发 UI 刷新？
-  → 类加 @Observed，属性引用处用 @ObjectLink
-```
-
-**典型生成产物**：
-```typescript
-// ViewModel 示例（MVVM 模式）
-@Observed
-export class ProductListVM {
-  @Track productList: ProductItem[] = []
-  @Track isLoading: boolean = false
-  @Track errorMsg: string = ''
-
-  private service: ProductService = new ProductService()
-
-  async loadProducts(): Promise<void> {
-    this.isLoading = true
-    try {
-      this.productList = await this.service.fetchProducts()
-    } catch (err) {
-      this.errorMsg = (err as Error).message
-    } finally {
-      this.isLoading = false
-    }
-  }
-
-  destroy(): void {
-    this.service.destroy()
-  }
-}
-```
-
-**数组更新规范**：
-```typescript
-// ✅ 正确：触发 UI 刷新
-this.list.push(newItem)
-this.list.splice(index, 1)
-this.list = [...this.list]  // 整体替换
-
-// ❌ 错误：不触发刷新（@State 浅监听）
-this.list[0].name = 'new'  // 需要 @Observed + @ObjectLink 才能监听
-```
-
 ---
 
 ### skill: arkts-navigation-builder（路由导航生成）
@@ -193,38 +90,6 @@ this.list[0].name = 'new'  // 需要 @Observed + @ObjectLink 才能监听
 - 新增页面需要注册到路由系统
 - 需要实现页面间跳转和参数传递
 - 需要路由拦截（登录守卫等）
-
-**Navigation 方案生成模板**：
-```typescript
-// 1. 路由名称常量（集中管理）
-export const Routes = {
-  PRODUCT_LIST: 'ProductListPage',
-  PRODUCT_DETAIL: 'ProductDetailPage',
-}
-
-// 2. NavDestination 页面注册
-@Builder
-export function ProductDetailPageBuilder() {
-  ProductDetailPage()
-}
-
-// 3. 页面跳转（带参数）
-this.pageStack.pushPathByName(Routes.PRODUCT_DETAIL, {
-  productId: item.id
-} as ProductDetailParam)
-
-// 4. 接收参数
-@Component
-struct ProductDetailPage {
-  @State productId: string = ''
-
-  aboutToAppear(): void {
-    const param = this.queryNavigationInfo()?.pathStack
-      .getParamByName(Routes.PRODUCT_DETAIL)[0] as ProductDetailParam
-    this.productId = param?.productId ?? ''
-  }
-}
-```
 
 **与 Codebase Agent 报告的配合**：
 - 若 Codebase Agent 识别工程使用旧版 `router` 而非 `Navigation`，则按 `router.pushUrl` 生成，保持一致性
@@ -239,28 +104,6 @@ struct ProductDetailPage {
 - 需要生成标准业务场景的完整页面
 - 判断需求与已知模式匹配时优先使用，而非从零设计
 
-**支持的业务模式**：
-
-| 模式名称 | 适用场景 | 典型文件结构 |
-|---------|---------|------------|
-| 列表详情模式 | 商品列表、新闻列表、联系人等 | ListPage + DetailPage + DataSource + Service |
-| 搜索模式 | 搜索页、筛选页 | SearchPage + SearchBar + ResultList |
-| 登录注册模式 | 账号体系入口 | LoginPage + RegisterPage + AuthService |
-| 设置页模式 | 应用设置、个人中心 | SettingsPage + SettingItem |
-| 下拉刷新分页模式 | 需要分页加载的列表 | ListPage + PaginationDataSource |
-
-**使用方式**：
-```
-调用 pattern-library 获取"列表详情模式"模板，
-结合 Codebase Agent 报告中的工程目录结构和命名规范，
-调整生成以下文件：
-- pages/ProductListPage.ets（列表主页）
-- pages/ProductDetailPage.ets（详情页）
-- viewmodel/ProductListVM.ets（列表状态管理）
-- model/ProductItem.ets（数据模型）
-- service/ProductService.ets（数据服务）
-```
-
 ---
 
 ### skill: arkts-component-builder（UI 组件生成）
@@ -272,61 +115,6 @@ struct ProductDetailPage {
 - 需要封装可复用的基础组件
 - 需要实现复杂布局
 
-**核心生成能力与规范**：
-
-```typescript
-// 列表组件（大数据量必须用 LazyForEach）
-@Component
-struct ProductList {
-  @State dataSource: ProductDataSource = new ProductDataSource()
-
-  build() {
-    List({ space: 12 }) {
-      LazyForEach(this.dataSource, (item: ProductItem, index: number) => {
-        ListItem() {
-          ProductCard({ item: item })
-        }
-      }, (item: ProductItem) => item.id)  // keyGenerator 必须提供
-    }
-    .width('100%')
-    .layoutWeight(1)
-  }
-}
-
-// 自定义组件（遵循单一根节点）
-@Component
-@Reusable  // 列表项组件建议加 @Reusable 提升复用性能
-struct ProductCard {
-  @Prop item: ProductItem = new ProductItem()
-
-  build() {
-    Row() {                              // 单一根节点
-      Image(this.item.imageUrl)
-        .width(80).height(80)
-        .objectFit(ImageFit.Cover)
-      Column() {
-        Text(this.item.name)
-          .fontSize($r('app.float.font_size_body'))
-          .fontColor($r('app.color.text_primary'))
-        Text(`¥${this.item.price}`)
-          .fontSize($r('app.float.font_size_caption'))
-      }
-      .layoutWeight(1)
-      .padding({ left: 12 })
-    }
-    .width('100%')
-    .padding(16)
-    .borderRadius(8)
-    .backgroundColor($r('app.color.bg_card'))
-  }
-}
-```
-
-**常见组件生成规则**：
-- `Tabs` 必须搭配 `TabContent` 和 `TabBar`，barPosition 默认 Bottom
-- `Dialog` 使用 `CustomDialogController`，避免使用已废弃的 `AlertDialog`
-- 列表滚动区域必须设置 `layoutWeight(1)` 或固定高度，防止撑满整屏
-
 ---
 
 ### skill: arkts-animation-builder（动画效果生成）
@@ -336,42 +124,6 @@ struct ProductCard {
 **触发时机**：
 - 需求明确提到动画效果（"加个淡入""让按钮有弹性动效""页面切换过渡"）
 - 由 Plan Agent 在任务下发时明确指定
-
-**典型生成模式**：
-
-```typescript
-// 1. 属性动画（animateTo）
-Button('展开')
-  .onClick(() => {
-    animateTo({ duration: 300, curve: Curve.EaseOut }, () => {
-      this.isExpanded = !this.isExpanded
-    })
-  })
-
-// 2. 出入场过渡（transition）
-if (this.showPanel) {
-  Panel()
-    .transition(
-      TransitionEffect.OPACITY
-        .combine(TransitionEffect.translate({ y: 100 }))
-        .animation({ duration: 250, curve: Curve.FastOutSlowIn })
-    )
-}
-
-// 3. 共享元素过渡（geometryTransition）
-// 列表项
-Image(item.imageUrl)
-  .geometryTransition(item.id)  // id 需与详情页一致
-  .onClick(() => this.pageStack.pushPathByName(Routes.DETAIL, item))
-
-// 详情页
-Image(this.product.imageUrl)
-  .geometryTransition(this.product.id)
-```
-
-**性能约束**：
-- 避免对 `width`/`height` 做动画，优先用 `scale`/`translate`（GPU 加速）
-- 弹簧曲线使用 `springCurve(velocity, mass, stiffness, damping)` 而非手动调 duration
 
 ---
 
@@ -390,31 +142,6 @@ Step 3: [state-manager]  建立全局状态容器（AppStorage 初始化）
 Step 4: [navigation-builder]  配置 Navigation 路由体系、定义 Routes 常量
 Step 5: [pattern-library]  按需生成首个业务模式的完整页面
 Step 6: [component-builder]  生成公共基础组件（Loading、Empty、ErrorView 等）
-```
-
-**生成的目录结构示例**：
-```
-entry/src/main/ets/
-├── entryability/
-│   └── EntryAbility.ets
-├── pages/
-│   └── Index.ets          // 主导航容器页
-├── components/
-│   ├── LoadingView.ets
-│   ├── EmptyView.ets
-│   └── ErrorView.ets
-├── viewmodel/
-├── model/
-├── service/
-│   └── HttpClient.ets     // 全局 HTTP 封装
-├── common/
-│   ├── constants/
-│   │   └── Routes.ets
-│   └── utils/
-│       └── PrefsUtil.ets
-└── resources/
-    └── base/profile/
-        └── route_map.json  // Navigation 路由表
 ```
 
 ---
