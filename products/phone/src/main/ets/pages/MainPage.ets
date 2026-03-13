@@ -31,6 +31,7 @@ import {
   GlobalContext,
   Logger,
   ResourcesType,
+  TimePickerUtil,
   WebUtil,
   WindowUtil
 } from '@ohos/utils';
@@ -51,11 +52,21 @@ struct MainPage {
   @StorageLink('currentBreakpoint') currentBreakpoint: string = BreakpointTypeEnum.MD;
   private breakpointSystem: BreakpointSystem = new BreakpointSystem();
   @Provide('appPathStack') appPathStack: NavPathStack = new NavPathStack();
-  @Provide('minePathStack') minePathStack: NavPathStack = new NavPathStack();
-  @Provide('discoverPathStack') discoverPathStack: NavPathStack = new NavPathStack();
-  @Provide('settingPathStack') settingPathStack: NavPathStack = new NavPathStack();
+  @Provide('minePathStack') minePathStack: new NavPathStack();
+  @Provide('discoverPathStack') discoverPathStack: new NavPathStack();
+  @Provide('settingPathStack') settingPathStack: new NavPathStack();
+  @State timePicker: TimePickerUtil = TimePickerUtil.now();
+  @State showTimePicker: boolean = false;
+  @State currentTimePicker: TimePickerUtil = TimePickerUtil.now();
+  private timeIntervalId: number = 0;
 
   aboutToAppear() {
+    this.timePicker = TimePickerUtil.now();
+    this.currentTimePicker = TimePickerUtil.now();
+    // 启动实时时钟定时器
+    this.timeIntervalId = setInterval(() => {
+      this.currentTimePicker = TimePickerUtil.now();
+    }, 1000);
     WebUtil.createNWeb(WebUtil.WebUrls.ACTIVITY_URL, this.getUIContext());
     WebUtil.createNWeb(WebUtil.WebUrls.CHALLENGE_URL, this.getUIContext());
     this.breakpointSystem.register();
@@ -111,6 +122,8 @@ struct MainPage {
   }
 
   aboutToDisappear() {
+    // 清除实时时钟定时器
+    clearInterval(this.timeIntervalId);
     this.breakpointSystem.unregister();
     try {
       display.off('foldStatusChange');
@@ -161,56 +174,92 @@ struct MainPage {
     }
   }
 
+  showDatePickerDialog(): void {
+    this.showTimePicker = true;
+  }
+
+  onDateSelected(selectedDate: Date): void {
+    this.timePicker.setDate(selectedDate);
+  }
+
   build() {
     Navigation(this.appPathStack) {
       Stack() {
-        if (this.currentBreakpoint === BreakpointTypeEnum.LG) {
-          Image($r('app.media.ic_user_bg'))
-            .width(AppConstants.FULL_PERCENT)
-            .height(AppConstants.FULL_PERCENT)
-        }
+        // 添加实时时钟显示区域
+        Column() {
+          // 时钟显示区域
+          Column() {
+            // 数字时钟
+            Text(this.currentTimePicker.getFormattedTime())
+              .fontSize(48)
+              .fontColor($r('sys.color.ohos_id_color_text_primary'))
+              .fontWeight(FontWeight.Bold)
+            
+            // 公历日期
+            Text(this.currentTimePicker.getFormattedDate())
+              .fontSize(18)
+              .fontColor($r('sys.color.ohos_id_color_text_secondary'))
+              .margin({ top: 8 })
+            
+            // 农历日期
+            Text(this.currentTimePicker.getFormattedLunarDate())
+              .fontSize(16)
+              .fontColor($r('sys.color.ohos_id_color_text_secondary'))
+              .margin({ top: 4 })
+            
+            // 星期
+            Text(this.currentTimePicker.getWeekdayName())
+              .fontSize(14)
+              .fontColor($r('sys.color.ohos_id_color_text_tertiary'))
+              .margin({ top: 4 })
+          }
+          .width('100%')
+          .padding(20)
+          .justifyContent(FlexAlign.Center)
+          
+          // 将原有的内容放在下方
+          Flex({
+            direction: this.currentBreakpoint === BreakpointTypeEnum.LG ? FlexDirection.RowReverse : FlexDirection.Column,
+          }) {
+            Tabs({ index: this.currentIndex }) {
+              TabContent() {
+                DiscoverView()
+              }
 
-        Flex({
-          direction: this.currentBreakpoint === BreakpointTypeEnum.LG ? FlexDirection.RowReverse : FlexDirection.Column,
-        }) {
-          Tabs({ index: this.currentIndex }) {
-            TabContent() {
-              DiscoverView()
-            }
+              TabContent() {
+                LearningView({ learnedId: $learnedId })
+              }
 
-            TabContent() {
-              LearningView({ learnedId: $learnedId })
-            }
+              TabContent() {
+                if (canIUse('SystemCapability.Map.Core')) {
+                  MapView()
+                }
+              }
 
-            TabContent() {
-              if (canIUse('SystemCapability.Map.Core')) {
-                MapView()
+              TabContent() {
+                ConferenceView()
+              }
+
+              TabContent() {
+                MineView()
               }
             }
+            .layoutWeight(1)
+            .barHeight(0)
+            .scrollable(false)
+            .onChange((index) => {
+              this.currentIndex = index;
+              ContinueModel.getInstance().data.mainTabIndex = index;
 
-            TabContent() {
-              ConferenceView()
-            }
+              if (AppStorage.get('audioPlayerStatus') !== AudioPlayerStatus.IDLE) {
+                AudioPlayerService.getInstance().stop().then(() => {
+                  AudioPlayerService.destroy();
+                });
+              }
+            })
 
-            TabContent() {
-              MineView()
-            }
+            CustomTabBar({ currentIndex: $currentIndex })
           }
-          .layoutWeight(1)
-          .barHeight(0)
-          .scrollable(false)
-          .onChange((index) => {
-            this.currentIndex = index;
-            ContinueModel.getInstance().data.mainTabIndex = index;
-
-            if (AppStorage.get('audioPlayerStatus') !== AudioPlayerStatus.IDLE) {
-              AudioPlayerService.getInstance().stop().then(() => {
-                AudioPlayerService.destroy();
-              });
-            }
-          })
-
-          CustomTabBar({ currentIndex: $currentIndex })
         }
         .width(AppConstants.FULL_PERCENT)
         .height(AppConstants.FULL_PERCENT)

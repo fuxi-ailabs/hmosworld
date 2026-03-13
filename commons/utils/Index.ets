@@ -65,3 +65,5 @@ export { ImageUtil } from './src/main/ets/utils/ImageUtil';
 export { FileUtil } from './src/main/ets/utils/FileUtil';
 
 export { GlobalContext } from './src/main/ets/utils/GlobalContext';
+
+export { TimePickerUtil } from './src/main/ets/utils/TimePickerUtil';
