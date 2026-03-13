@@ -21,6 +21,30 @@ export struct UserHeadComponent {
   @StorageProp('isLogged') isLogged: boolean = false;
   @StorageProp('user') account: UserAccount | null = null;
   @StorageProp('profilePixelMap') profilePixelMap: PixelMap | null = null;
+  @State currentTime: string = '';
+  private timerId: number = -1;
+
+  aboutToAppear(): void {
+    this.updateCurrentTime();
+    this.timerId = setInterval(() => {
+      this.updateCurrentTime();
+    }, 1000);
+  }
+
+  aboutToDisappear(): void {
+    if (this.timerId !== -1) {
+      clearInterval(this.timerId);
+      this.timerId = -1;
+    }
+  }
+
+  private updateCurrentTime(): void {
+    const now = new Date();
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    const seconds = String(now.getSeconds()).padStart(2, '0');
+    this.currentTime = `${hours}:${minutes}:${seconds}`;
+  }
 
   build() {
     Row() {
@@ -46,6 +70,13 @@ export struct UserHeadComponent {
       }
       .layoutWeight(1)
       .alignItems(HorizontalAlign.Start)
+
+      Text(this.currentTime)
+        .fontFamily(CommonConstants.HARMONY_HEI_TI_FONT_FAMILY)
+        .fontSize($r('app.float.default_font_size'))
+        .fontColor($r('sys.color.ohos_id_color_text_primary'))
+        .fontWeight(CommonConstants.NORMAL_FONT_WEIGHT)
+        .margin({ left: $r('app.float.sm_padding_margin') })
     }
   }
 }
