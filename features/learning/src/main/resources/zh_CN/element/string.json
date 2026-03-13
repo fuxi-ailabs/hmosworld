@@ -31,6 +31,26 @@
     {
       "name": "commenter",
       "value": "匿***者"
+    },
+    {
+      "name": "chat_title",
+      "value": "消息"
+    },
+    {
+      "name": "chat_detail_title",
+      "value": "聊天"
+    },
+    {
+      "name": "chat_input_placeholder",
+      "value": "输入消息..."
+    },
+    {
+      "name": "chat_send",
+      "value": "发送"
+    },
+    {
+      "name": "chat_empty_hint",
+      "value": "暂无消息"
     }
   ]
 }

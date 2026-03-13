@@ -31,6 +31,26 @@
     {
       "name": "commenter",
       "value": "Anonymous Developer"
+    },
+    {
+      "name": "chat_title",
+      "value": "Messages"
+    },
+    {
+      "name": "chat_detail_title",
+      "value": "Chat"
+    },
+    {
+      "name": "chat_input_placeholder",
+      "value": "Type a message..."
+    },
+    {
+      "name": "chat_send",
+      "value": "Send"
+    },
+    {
+      "name": "chat_empty_hint",
+      "value": "No messages yet"
     }
   ]
 }

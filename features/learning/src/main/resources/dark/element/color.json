@@ -3,6 +3,14 @@
     {
       "name": "learning_item_background_color",
       "value": "#1AFFFFFF"
+    },
+    {
+      "name": "chat_self_message_bg",
+      "value": "#007DFF"
+    },
+    {
+      "name": "chat_other_message_bg",
+      "value": "#1A1A1A"
     }
   ]
 }

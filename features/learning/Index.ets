@@ -14,3 +14,5 @@
  */
 
 export { LearningView } from './src/main/ets/views/LearningView';
+export { ChatView } from './src/main/ets/views/ChatView';
+export { ChatDetailView } from './src/main/ets/views/ChatDetailView';

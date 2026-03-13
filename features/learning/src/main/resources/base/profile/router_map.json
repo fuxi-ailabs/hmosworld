@@ -4,6 +4,16 @@
       "name": "LearningDetailView",
       "pageSourceFile": "src/main/ets/views/LearningDetailView.ets",
       "buildFunction": "LearningDetailViewBuilder"
+    },
+    {
+      "name": "ChatView",
+      "pageSourceFile": "src/main/ets/views/ChatView.ets",
+      "buildFunction": "ChatViewBuilder"
+    },
+    {
+      "name": "ChatDetailView",
+      "pageSourceFile": "src/main/ets/views/ChatDetailView.ets",
+      "buildFunction": "ChatDetailView"
     }
   ]
 }
