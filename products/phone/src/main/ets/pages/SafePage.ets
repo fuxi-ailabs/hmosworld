@@ -15,6 +15,7 @@
 
 import { router } from '@kit.ArkUI';
 import { common } from '@kit.AbilityKit';
+import { promptAction } from '@kit.ArkUI';
 import {
   BreakpointSystem,
   BreakpointType,
@@ -37,6 +38,52 @@ struct SafePage {
 
   aboutToDisappear() {
     this.breakpointSystem.unregister();
+  }
+
+  /**
+   * 安全地跳转到指定页面
+   * @param url 目标页面URL
+   * @param params 可选的路由参数
+   */
+  private safePushUrl(url: string, params?: Record<string, Object>) {
+    try {
+      if (params) {
+        router.pushUrl({ url: url, params: params });
+      } else {
+        router.pushUrl({ url: url });
+      }
+    } catch (error) {
+      console.error('路由跳转失败:', error);
+      // 显示用户友好的错误提示
+      promptAction.showToast({
+        message: '页面跳转失败，请稍后重试',
+        duration: 2000,
+        bottom: '50%'
+      });
+    }
+  }
+
+  /**
+   * 安全地替换到指定页面
+   * @param url 目标页面URL
+   * @param params 可选的路由参数
+   */
+  private safeReplaceUrl(url: string, params?: Record<string, Object>) {
+    try {
+      if (params) {
+        router.replaceUrl({ url: url, params: params });
+      } else {
+        router.replaceUrl({ url: url });
+      }
+    } catch (error) {
+      console.error('页面替换失败:', error);
+      // 显示用户友好的错误提示
+      promptAction.showToast({
+        message: '页面替换失败，请稍后重试',
+        duration: 2000,
+        bottom: '50%'
+      });
+    }
   }
 
   build() {
@@ -91,7 +138,6 @@ struct SafePage {
 
           Image($r('app.media.ic_safe'))
             .height($r('app.float.safe_icon_size'))
-            .height($r('app.float.safe_icon_size'))
             .margin({ bottom: $r('app.float.safe_icon_margin_bottom') })
 
           Text() {
@@ -122,7 +168,7 @@ struct SafePage {
               .fontWeight(FontWeight.Medium)
               .lineHeight($r('app.float.safe_desc_line_height'))
               .onClick(() => {
-                router.pushUrl({ url: 'pages/PrivacyPage' })
+                this.safePushUrl('pages/PrivacyPage');
               })
             Span($r('app.string.safe_desc1_str7'))
               .fontSize($r('app.float.little_text_size'))
@@ -130,6 +176,23 @@ struct SafePage {
               .lineHeight($r('app.float.safe_desc_line_height'))
           }
           .width(CommonConstants.FULL_PERCENT)
+
+           Text() {
+            Span($r('app.string.safe_desc2'))
+              .fontSize($r('app.float.little_text_size'))
+              .fontColor($r('sys.color.ohos_id_color_text_secondary'))
+              .lineHeight($r('app.float.safe_desc_line_height'))
+            Span($r('app.string.go_to_account_select'))
+              .fontSize($r('app.float.little_text_size'))
+              .fontColor($r('app.color.theme_blue_color'))
+              .fontWeight(FontWeight.Medium)
+              .lineHeight($r('app.float.safe_desc_line_height'))
+              .onClick(() => {
+                this.safePushUrl('pages/AccountSelectPage');
+              })
+          }
+          .width(CommonConstants.FULL_PERCENT)
+          .margin({ top: $r('app.float.ss_padding_margin') })
 
           Text($r('app.string.safe_desc2'))
             .fontSize($r('app.float.little_text_size'))
@@ -152,7 +215,7 @@ struct SafePage {
               .fontColor(Color.White)
               .layoutWeight(1)
               .onClick(() => {
-                router.replaceUrl({ url: 'pages/SplashPage', params: { isAgreedPrivacy: true } })
+                this.safeReplaceUrl('pages/SplashPage', { isAgreedPrivacy: true });
               })
           }
           .width(CommonConstants.FULL_PERCENT)

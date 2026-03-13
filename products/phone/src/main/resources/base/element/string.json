@@ -151,6 +151,10 @@
     {
       "name": "distributed_data_sync",
       "value": "Allows data exchange between different devices."
+    },
+    {
+      "name": "go_to_account_select",
+      "value": "Choose account type"
     }
   ]
 }

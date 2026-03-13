@@ -151,6 +151,10 @@
     {
       "name": "distributed_data_sync",
       "value": "允许不同设备间的数据交换"
+    },
+    {
+      "name": "go_to_account_select",
+      "value": "选择账户类型"
     }
   ]
 }
